@@ -12,6 +12,7 @@ defmodule Cordis.Application do
       Cordis.Repo,
       {DNSCluster, query: Application.get_env(:cordis, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Cordis.PubSub},
+      CordisWeb.Presence,
       # Start a worker by calling: Cordis.Worker.start_link(arg)
       # {Cordis.Worker, arg},
       # Start to serve requests, typically the last entry

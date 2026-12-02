@@ -21,6 +21,17 @@ defmodule Cordis.Chat.User do
 
   @max_name_length 50
 
+  @doc """
+  Validates user attributes.
+
+  ## Examples
+
+      iex> Cordis.Chat.User.changeset(%Cordis.Chat.User{}, %{"name" => "Ada"}).valid?
+      true
+
+      iex> Cordis.Chat.User.changeset(%Cordis.Chat.User{}, %{"name" => "  "}).valid?
+      false
+  """
   @spec changeset(%__MODULE__{}, map()) :: Ecto.Changeset.t()
   def changeset(user, attrs) do
     user

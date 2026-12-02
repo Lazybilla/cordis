@@ -20,6 +20,17 @@ defmodule Cordis.Chat.Message do
 
   @max_body_length 2000
 
+  @doc """
+  Validates message attributes.
+
+  ## Examples
+
+      iex> Cordis.Chat.Message.changeset(%Cordis.Chat.Message{}, %{"body" => "hello"}).valid?
+      true
+
+      iex> Cordis.Chat.Message.changeset(%Cordis.Chat.Message{}, %{"body" => "  "}).valid?
+      false
+  """
   @spec changeset(%__MODULE__{}, map()) :: Ecto.Changeset.t()
   def changeset(message, attrs) do
     message
