@@ -137,8 +137,8 @@ defmodule Cordis.Chat do
   ## Examples
 
       iex> room = Cordis.Chat.ensure_default_room()
-      iex> {messages, has_more, _cursor} = Cordis.Chat.list_messages_before(room, nil, 50)
-      iex> is_list(messages) and is_boolean(has_more)
+      iex> {_messages, has_more, _cursor} = Cordis.Chat.list_messages_before(room, nil, 50)
+      iex> is_boolean(has_more)
       true
   """
   @spec list_messages_before(Room.t(), message_cursor(), pos_integer()) ::

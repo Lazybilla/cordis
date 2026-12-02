@@ -196,8 +196,7 @@ defmodule CordisWeb.ChatLive do
   end
 
   defp online_ids(%Room{} = room) do
-    room
-    |> Chat.room_topic()
+    Chat.room_topic(room.id)
     |> Presence.list()
     |> Map.keys()
     |> MapSet.new()
@@ -221,7 +220,7 @@ defmodule CordisWeb.ChatLive do
           </h2>
 
           <div id="users" phx-update="stream" class="space-y-2">
-            <div class="hidden only:block text-sm text-base-content/50">
+            <div id="users-empty" class="hidden only:block text-sm text-base-content/50">
               No users yet
             </div>
 
@@ -251,7 +250,7 @@ defmodule CordisWeb.ChatLive do
 
           <div class="flex-1 overflow-y-auto px-4 py-4">
             <div id="messages" phx-update="stream" class="space-y-4">
-              <div class="hidden only:block text-sm text-base-content/50">
+              <div id="messages-empty" class="hidden only:block text-sm text-base-content/50">
                 No messages yet
               </div>
 

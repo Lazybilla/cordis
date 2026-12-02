@@ -44,3 +44,9 @@ to resolve them. Each entry lists the gap, the decision, and any accepted risk.
 - **Context gap:** Duplicate names make a name-only user list ambiguous.
 - **Decision:** Show a short UUID prefix and a deterministic light color derived from the UUID for every user.
 - **Accepted risk:** Color is a visual aid only; the short UUID remains the stable identity signal.
+
+## 8. How do tests avoid flaky presence assertions?
+
+- **Context gap:** Rendered online/offline state can lag the underlying Phoenix Presence diff.
+- **Decision:** The LiveView presence test subscribes the test process to the room topic, waits for a `presence_diff`, and asserts against `Presence.list/1` keys rather than rendered CSS classes. Send behavior is tested with `render_hook` on the event handler directly.
+- **Accepted risk:** The UI still renders the same Presence state, but automated tests focus on deterministic Presence/persistence assertions.
