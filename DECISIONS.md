@@ -50,3 +50,9 @@ to resolve them. Each entry lists the gap, the decision, and any accepted risk.
 - **Context gap:** Rendered online/offline state can lag the underlying Phoenix Presence diff.
 - **Decision:** The LiveView presence test subscribes the test process to the room topic, waits for a `presence_diff`, and asserts against `Presence.list/1` keys rather than rendered CSS classes. Send behavior is tested with `render_hook` on the event handler directly.
 - **Accepted risk:** The UI still renders the same Presence state, but automated tests focus on deterministic Presence/persistence assertions.
+
+## 9. Which static analysis runs in precommit?
+
+- **Context gap:** The project had only compile/format/test in `mix precommit`.
+- **Decision:** Add `credo --strict` and `dialyzer` to `mix precommit`. Configure `dialyzer: [plt_add_apps: [:ex_unit]]` so test-support modules type-check under the test env.
+- **Accepted risk:** First Dialyzer run builds PLTs, so precommit may be slower on a cold machine.
