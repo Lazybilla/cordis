@@ -35,3 +35,4 @@ cordis-*.tar
 npm-debug.log
 /assets/node_modules/
 
+.commandcode
