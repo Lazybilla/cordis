@@ -17,8 +17,8 @@ defmodule CordisWeb.Router do
   scope "/", CordisWeb do
     pipe_through :browser
 
+    live "/", ChatLive
     post "/join", JoinController, :create
-    get "/", PageController, :home
   end
 
   # Other scopes may use custom stacks.
