@@ -1,18 +1,178 @@
 # Cordis
 
-To start your Phoenix server:
+A small anonymous real-time chat application built with Elixir, Phoenix,
+LiveView, Ecto, and PostgreSQL.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+Visitors can join with a display name and talk in one shared room. Messages are
+persisted, presence is dynamic, and connected users see updates live.
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+## Stack
 
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
+- Elixir / Erlang, installed with [mise](https://mise.jdx.dev/)
+- Phoenix 1.8 with LiveView
+- Ecto + PostgreSQL
+- Phoenix PubSub for committed message fan-out
+- Phoenix Presence for online/offline status
+- Tailwind CSS / daisyUI for the minimal UI
 
-## Learn more
+Docker Compose runs only PostgreSQL. The Phoenix server runs on the host through
+`mix`, which keeps code reloading and IEx straightforward.
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://phoenix.hexdocs.pm/overview.html
-* Docs: https://phoenix.hexdocs.pm
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+## Prerequisites
+
+- [mise](https://mise.jdx.dev/getting-started.html)
+- Docker with Docker Compose
+- A free port `5432` for PostgreSQL
+- A free port `4000` for Phoenix
+
+## Local setup
+
+### 1. Install Erlang, Elixir, and Node with mise
+
+The project pins its tool versions in `mise.toml`.
+
+```bash
+mise trust
+mise install
+```
+
+That installs Erlang, Elixir, and Node. If your shell does not already have mise
+shims activated, either activate mise in your shell or prefix commands with
+`mise exec --`, for example:
+
+```bash
+mise exec -- mix deps.get
+```
+
+### 2. Start PostgreSQL
+
+```bash
+docker compose up -d db
+```
+
+Check that it is healthy:
+
+```bash
+docker compose ps
+```
+
+The development database is configured in `config/dev.exs`:
+
+- host: `localhost`
+- port: `5432`
+- user: `postgres`
+- password: `postgres`
+- database: `cordis_dev`
+
+### 3. Install dependencies and prepare the database
+
+```bash
+mix setup
+```
+
+`mix setup` installs Hex dependencies, creates/migrates the database, and builds
+assets. If you prefer each step separately:
+
+```bash
+mix deps.get
+mix ecto.setup
+mix assets.setup
+mix assets.build
+```
+
+### 4. Start the Phoenix server
+
+```bash
+mix phx.server
+```
+
+Or start it with an IEx shell:
+
+```bash
+iex -S mix phx.server
+```
+
+Open [http://localhost:4000](http://localhost:4000).
+
+## How to use the application
+
+1. Open `/`.
+2. The left sidebar lists every user and their online/offline indicator.
+3. Enter a display name in the join form and click **Join**.
+4. Send messages from the composer. Messages are written to PostgreSQL first,
+   then broadcast to every connected viewer.
+5. Messages from other users appear live. Refreshing reloads persisted history
+   from the database.
+6. When more than 50 messages exist, **Load more** fetches older pages.
+7. Open the same app in another browser or incognito window to see live
+   presence and message updates.
+8. Closing every tab for a user marks them offline. Multiple tabs for the same
+   user keep them online until the last one closes.
+
+Duplicate display names are allowed. Each user gets a UUID, shown as a short
+prefix beside their name, plus a deterministic color. A signed session cookie
+stores `current_user_id`, so refreshing or reconnecting resumes the same user.
+
+## Useful commands
+
+```bash
+# Run tests
+mix test
+
+# Compile, check formatting, run Credo, Dialyzer, and tests
+mix precommit
+
+# Rebuild the database from scratch
+mix ecto.reset
+
+# Stop PostgreSQL
+docker compose down
+
+# Stop PostgreSQL and delete its data volume
+docker compose down -v
+```
+
+The first `mix dialyzer` run builds its PLTs and can take a while. Later runs
+reuse the cached PLTs.
+
+## Architecture
+
+- `Cordis.Chat` is the domain context for users, rooms, messages, PubSub topics,
+  and keyset-paginated history.
+- `Cordis.Chat.User`, `Cordis.Chat.Room`, and `Cordis.Chat.Message` are Ecto
+  schemas with UUID primary keys.
+- `CordisWeb.ChatLive` renders the single-page chat and owns the LiveView
+  streams, forms, history cursor, and PubSub handlers.
+- `CordisWeb.Presence` tracks each connected, joined LiveView process keyed by
+  user UUID.
+- `CordisWeb.JoinController` handles the CSRF-protected join form and stores the
+  user UUID in the signed session.
+
+Postgres owns durable state. PubSub distributes committed events; it is not a
+replay log. Presence owns ephemeral online/offline state and is never persisted.
+A reconnect reloads history from Postgres.
+
+## Assumptions
+
+- There is one shared `general` room. It is created idempotently on first need.
+- Names are display-only and are not unique. A fresh join always creates a
+  UUID-backed user, even when the name already exists.
+- A valid signed session resumes the existing user by UUID.
+- The accepted rejoin risk: clearing the session and entering the same name
+  cannot recover the previous user. Future authentication should enforce unique
+  normalized names or identity-provider-backed identity.
+- There is no authentication, private messaging, room administration, message
+  editing/deleting, or account switching.
+- Display names are limited to 50 characters; messages are limited to 2,000.
+- History starts with the latest 50 messages and loads older pages with a keyset
+  cursor based on `(inserted_at, id)`.
+
+## Troubleshooting
+
+- **Port 5432 already in use:** stop the local PostgreSQL instance or change the
+  Docker port mapping and `config/dev.exs`.
+- **Database connection error:** run `docker compose ps` and confirm the `db`
+  service is healthy.
+- **Runtime error after code changes:** stop and restart `mix phx.server` so the
+  current compiled code is loaded.
+- **Assets missing:** run `mix assets.setup && mix assets.build`.
