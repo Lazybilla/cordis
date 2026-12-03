@@ -129,7 +129,8 @@ defmodule CordisWeb.ChatLive do
         Enum.reduce(older, known, fn message, acc -> MapSet.put(acc, message.id) end)
       end)
 
-    socket = if older == [], do: socket, else: stream(socket, :messages, older, at: 0)
+    socket =
+      if older == [], do: socket, else: stream(socket, :messages, Enum.reverse(older), at: 0)
 
     {:noreply, socket}
   end

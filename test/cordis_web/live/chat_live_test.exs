@@ -22,6 +22,11 @@ defmodule CordisWeb.ChatLiveTest do
     assert_receive {:DOWN, ^ref, :process, ^pid, :normal}
   end
 
+  defp message_position(html, text) do
+    {position, _length} = :binary.match(html, text)
+    position
+  end
+
   describe "anonymous visitors" do
     test "can read users and history but cannot send", %{conn: conn} do
       room = Chat.ensure_default_room()
@@ -110,16 +115,20 @@ defmodule CordisWeb.ChatLiveTest do
       assert has_element?(reconnected, "#messages", "while away")
     end
 
-    test "load more prepends older messages without disturbing newer ones", %{conn: conn} do
+    test "load more prepends older messages in order", %{conn: conn} do
       room = Chat.ensure_default_room()
       user = create_user("Ada")
 
       for number <- 1..55 do
         body =
-          cond do
-            number == 1 -> "oldest"
-            number == 55 -> "newest"
-            true -> "m-#{number}"
+          case number do
+            1 -> "oldest"
+            2 -> "second-oldest"
+            3 -> "third-oldest"
+            4 -> "fourth-oldest"
+            5 -> "fifth-oldest"
+            55 -> "newest"
+            _ -> "m-#{number}"
           end
 
         {:ok, _message} = Chat.create_message(room, user, %{"body" => body})
@@ -135,6 +144,16 @@ defmodule CordisWeb.ChatLiveTest do
 
       assert has_element?(view, "#messages", "oldest")
       assert has_element?(view, "#messages", "newest")
+
+      html = render(view)
+
+      assert message_position(html, "oldest") < message_position(html, "second-oldest")
+      assert message_position(html, "second-oldest") < message_position(html, "third-oldest")
+
+      assert message_position(html, "third-oldest") <
+               message_position(html, "fourth-oldest")
+
+      assert message_position(html, "fourth-oldest") < message_position(html, "fifth-oldest")
     end
   end
 end
