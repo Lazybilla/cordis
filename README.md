@@ -6,6 +6,12 @@ LiveView, Ecto, and PostgreSQL.
 Visitors can join with a display name and talk in one shared room. Messages are
 persisted, presence is dynamic, and connected users see updates live.
 
+## Screenshots
+
+| Light | Dark |
+| --- | --- |
+| ![Cordis chat in light mode](docs/screenshots/chat-light.png) | ![Cordis chat in dark mode](docs/screenshots/chat-dark.png) |
+
 ## Stack
 
 - Elixir / Erlang, installed with [mise](https://mise.jdx.dev/)
@@ -176,3 +182,11 @@ A reconnect reloads history from Postgres.
 - **Runtime error after code changes:** stop and restart `mix phx.server` so the
   current compiled code is loaded.
 - **Assets missing:** run `mix assets.setup && mix assets.build`.
+
+## Documentation
+
+- In design docs folder, The reading order is :-
+- **1**:- Design.md
+- **2**:- Decisions.md
+- **3**:- Implementation.md (Skip it, It's just ramblings)
+- **4**:- cordis-chat-implementation.md
