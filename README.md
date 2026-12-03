@@ -160,18 +160,34 @@ A reconnect reloads history from Postgres.
 
 ## Assumptions
 
+These summarize the choices made while building the app. Each one is logged with
+its context gap and accepted risk in
+[design docs/DECISIONS.md](design%20docs/DECISIONS.md).
+
 - There is one shared `general` room. It is created idempotently on first need.
+  ([decision 2](design%20docs/DECISIONS.md))
 - Names are display-only and are not unique. A fresh join always creates a
   UUID-backed user, even when the name already exists.
-- A valid signed session resumes the existing user by UUID.
+  ([decision 1](design%20docs/DECISIONS.md))
+- A valid signed session resumes the existing user by UUID. The session stores
+  only `current_user_id` in the signed `_cordis_key` cookie, never message
+  history. ([decision 1](design%20docs/DECISIONS.md))
 - The accepted rejoin risk: clearing the session and entering the same name
   cannot recover the previous user. Future authentication should enforce unique
   normalized names or identity-provider-backed identity.
+  ([decision 1](design%20docs/DECISIONS.md))
+- Postgres owns durable state, PubSub only fans out committed events, and
+  Presence owns ephemeral online/offline state.
+  ([decision 3](design%20docs/DECISIONS.md))
 - There is no authentication, private messaging, room administration, message
   editing/deleting, or account switching.
-- Display names are limited to 50 characters; messages are limited to 2,000.
+- Display names are limited to 50 characters; messages are limited to 2,000. The
+  message limit is a defensive input bound, not a requirement of the exercise.
 - History starts with the latest 50 messages and loads older pages with a keyset
   cursor based on `(inserted_at, id)`.
+  ([decision 4](design%20docs/DECISIONS.md))
+- Duplicate names are disambiguated by a short UUID prefix and a deterministic
+  color. ([decision 7](design%20docs/DECISIONS.md))
 
 ## Troubleshooting
 
@@ -185,8 +201,16 @@ A reconnect reloads history from Postgres.
 
 ## Documentation
 
-- In design docs folder, The reading order is :-
-- **1**:- Design.md
-- **2**:- Decisions.md
-- **3**:- Implementation.md (Skip it, It's just ramblings)
-- **4**:- cordis-chat-implementation.md
+The `design docs/` folder records how the app was arrived at, including where the
+final implementation deliberately drifted from the original concept.
+
+Suggested reading order:
+
+1. [Design.md](design%20docs/Design.md) — the original concept doc and open
+   questions.
+2. [DECISIONS.md](design%20docs/DECISIONS.md) — each context gap, the decision
+   made, and the accepted risk. This is the authoritative record of assumptions.
+3. [Implementation.md](design%20docs/Implementation.md) — tooling and process
+   notes for the build. Light reading.
+4. [cordis-chat-implementation.md](design%20docs/cordis-chat-implementation.md) —
+   the reviewed implementation plan, including the phase gates.
